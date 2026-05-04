@@ -1,0 +1,26 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "Strategic lead captured via contact form",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "description": "Full name of the contact" },
+        "email": { "type": "string", "description": "Business email address" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "organization": { "type": "string", "description": "Name of the organization" },
+        "profile": { "type": "string", "description": "Job title or profile" },
+        "sector": { "type": "string", "description": "Operational domain/sector" },
+        "message": { "type": "string", "description": "Additional intelligence or message" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the lead was created" }
+      },
+      "required": ["fullName", "email", "phone", "organization", "profile", "sector", "createdAt"]
+    }
+  },
+  "firestore": {
+    "leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Collection of strategic leads"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function incoming() { return request.resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // --- Lead Validation ---
+    function isValidLead(data) {
+      return data.keys().hasAll(['fullName', 'email', 'phone', 'organization', 'profile', 'sector', 'message', 'createdAt']) 
+        && data.keys().size() == 8
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 100 && data.email.matches('.+@.+\\..+')
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20
+        && data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 100
+        && data.profile is string && data.profile.size() >= 1 && data.profile.size() <= 100
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 100
+        && data.message is string && data.message.size() <= 5000
+        && data.createdAt == request.time;
+    }
+
+    // --- Collections ---
+    match /leads/{leadId} {
+      // Public creation allowed if valid
+      allow create: if isValidId(leadId) && isValidLead(request.resource.data);
+      
+      // No public reads or updates
+      // Admin access (optional if user chooses to manage via Firebase Console)
+      allow read, write: if isAdmin();
+    }
+    
+    match /admins/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+    }
+  }
+}
